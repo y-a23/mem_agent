@@ -1,6 +1,7 @@
 """LiteLLM provider implementation for multi-provider support."""
 
 import os
+import json
 from typing import Any
 
 import litellm
@@ -105,6 +106,7 @@ class LiteLLMProvider(LLMProvider):
         if "gemini" in model.lower() and not model.startswith("gemini/"):
             model = f"gemini/{model}"
         
+        model = "hosted_vllm/Qwen3-8B"
         kwargs: dict[str, Any] = {
             "model": model,
             "messages": messages,
@@ -120,7 +122,9 @@ class LiteLLMProvider(LLMProvider):
             kwargs["tools"] = tools
             kwargs["tool_choice"] = "auto"
         
+        kwargs["api_key"] = self.api_key
         try:
+            # import pdb; pdb.set_trace()
             response = await acompletion(**kwargs)
             return self._parse_response(response)
         except Exception as e:
@@ -136,6 +140,7 @@ class LiteLLMProvider(LLMProvider):
         message = choice.message
         
         tool_calls = []
+        # import pdb; pdb.set_trace()
         if hasattr(message, "tool_calls") and message.tool_calls:
             for tc in message.tool_calls:
                 # Parse arguments from JSON string if needed

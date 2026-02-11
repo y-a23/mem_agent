@@ -114,7 +114,7 @@ When remembering something, write to {workspace_path}/memory/MEMORY.md"""
     
     def build_messages(
         self,
-        history: list[dict[str, Any]],
+        history: str,
         current_message: str,
         skill_names: list[str] | None = None,
         media: list[str] | None = None,
@@ -135,10 +135,12 @@ When remembering something, write to {workspace_path}/memory/MEMORY.md"""
 
         # System prompt
         system_prompt = self.build_system_prompt(skill_names)
+        system_prompt = system_prompt + "## Long-term Memory\n" + history
         messages.append({"role": "system", "content": system_prompt})
 
+        # import pdb; pdb.set_trace()
         # History
-        messages.extend(history)
+        # messages.extend(history)
 
         # Current message (with optional image attachments)
         user_content = self._build_user_content(current_message, media)

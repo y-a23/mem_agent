@@ -9,6 +9,7 @@ from nanobot.config.schema import Config
 
 def get_config_path() -> Path:
     """Get the default configuration file path."""
+    return Path("~/nanobot/.nanobot/config.json").expanduser()
     return Path.home() / ".nanobot" / "config.json"
 
 
@@ -29,7 +30,6 @@ def load_config(config_path: Path | None = None) -> Config:
         Loaded configuration object.
     """
     path = config_path or get_config_path()
-    
     if path.exists():
         try:
             with open(path) as f:

@@ -65,6 +65,8 @@ class AgentLoop:
         )
         
         self._running = False
+        from memory_simplemem import create_system
+        self.simplemem = create_system(clear_db=True)
         self._register_default_tools()
     
     def _register_default_tools(self) -> None:
@@ -158,12 +160,15 @@ class AgentLoop:
             spawn_tool.set_context(msg.channel, msg.chat_id)
         
         # Build initial messages (use get_history for LLM-formatted messages)
+        history = self.simplemem.hybrid_retriever.retrieve(msg.content, enable_reflection=False)
+        history_str = self.simplemem.answer_generator._format_contexts(history)
         messages = self.context.build_messages(
-            history=session.get_history(),
+            history=history_str,
             current_message=msg.content,
+            skill_names=["zhanweifu"],
             media=msg.media if msg.media else None,
         )
-        
+        # import pdb; pdb.set_trace()
         # Agent loop
         iteration = 0
         final_content = None
@@ -177,7 +182,8 @@ class AgentLoop:
                 tools=self.tools.get_definitions(),
                 model=self.model
             )
-            
+            # print(response)
+            # import pdb; pdb.set_trace()
             # Handle tool calls
             if response.has_tool_calls:
                 # Add assistant message with tool calls
@@ -200,6 +206,7 @@ class AgentLoop:
                 for tool_call in response.tool_calls:
                     args_str = json.dumps(tool_call.arguments)
                     logger.debug(f"Executing tool: {tool_call.name} with arguments: {args_str}")
+                    # import pdb; pdb.set_trace()
                     result = await self.tools.execute(tool_call.name, tool_call.arguments)
                     messages = self.context.add_tool_result(
                         messages, tool_call.id, tool_call.name, result
@@ -216,7 +223,18 @@ class AgentLoop:
         session.add_message("user", msg.content)
         session.add_message("assistant", final_content)
         self.sessions.save(session)
-        
+        from datetime import datetime
+        self.simplemem.add_dialogue(
+            speaker="user",
+            content=msg.content,
+            timestamp=datetime.now().isoformat()
+        )
+        self.simplemem.add_dialogue(
+            speaker="assistant",
+            content=final_content,
+            timestamp=datetime.now().isoformat()
+        )
+        self.simplemem.finalize()
         return OutboundMessage(
             channel=msg.channel,
             chat_id=msg.chat_id,

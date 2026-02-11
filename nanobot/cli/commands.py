@@ -294,7 +294,6 @@ def agent(
     api_base = config.get_api_base()
     model = config.agents.defaults.model
     is_bedrock = model.startswith("bedrock/")
-
     if not api_key and not is_bedrock:
         console.print("[red]Error: No API key configured.[/red]")
         raise typer.Exit(1)
@@ -389,7 +388,7 @@ def _get_bridge_dir() -> Path:
     
     # User's bridge location
     user_bridge = Path.home() / ".nanobot" / "bridge"
-    
+    user_bridge = Path("~/nanobot/.nanobot/bridge").expanduser()
     # Check if already built
     if (user_bridge / "dist" / "index.js").exists():
         return user_bridge
